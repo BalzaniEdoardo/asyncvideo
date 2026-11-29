@@ -244,6 +244,10 @@ class AsyncVideoReader:
             self._shape = (n_frames, *self._shape_frame, 3)
             self._shape_chroma = None
 
+        elif self.colorspace == Colorspace.gray:
+            self._shape = (n_frames, *self._shape_frame)
+            self._shape_chroma = None
+
         elif self.colorspace in YUV_COLORSPACES:
             self._shape = (n_frames, *self._shape_frame)
             # full resolution for yuv444p, half in each direction for yuv420p
@@ -473,7 +477,10 @@ class AsyncVideoReader:
                     # every consumer gets its own copy, none of them can modify
                     # the frame another one was given
                     for future in futures:
-                        if self.colorspace == Colorspace.rgb24 or self._yuv_packed:
+                        if (
+                            self.colorspace in (Colorspace.rgb24, Colorspace.gray)
+                            or self._yuv_packed
+                        ):
                             future.set_result(self._buffer.copy())
 
                         elif self.colorspace in YUV_COLORSPACES:
@@ -523,8 +530,8 @@ class AsyncVideoReader:
         :
             A future resolving to the frame in the video's native format: a
             ``(Y, U, V)`` tuple of planes for ``yuv420p``, or a single array for
-            ``rgb24`` and for ``yuv_packed=True``. Each carries a leading axis of
-            length 1. Cancels any request still in flight.
+            ``rgb24``, ``gray`` and for ``yuv_packed=True``. Each carries a leading
+            axis of length 1. Cancels any request still in flight.
         """
         return self._submit(self._frame_index(index), by_time=False)
 

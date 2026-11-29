@@ -31,7 +31,9 @@ with VideoHandler(
     print(f"{CAMERA} camera: {video.shape} frames x height x width x RGB")
     # These timestamps are on the experiment clock, so they do not start at zero:
     # this clip was cut from two minutes into the session.
-    print(f"first timestamps: {video.time[:4].round(3)}  ...  last {video.time[-1]:.2f}")
+    print(
+        f"first timestamps: {video.time[:4].round(3)}  ...  last {video.time[-1]:.2f}"
+    )
 
     by_number = [video[i] for i in FRAMES]
 

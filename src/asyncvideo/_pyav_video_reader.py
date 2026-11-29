@@ -368,7 +368,9 @@ class VideoHandler(BaseAudioVideo):
         ):
             pairs = [(e.timestamp, e.is_keyframe) for e in entries]
             entry_dts = np.sort(np.array([t for t, _ in pairs], dtype=np.int64))
-            entry_key_dts = np.sort(np.array([t for t, k in pairs if k], dtype=np.int64))
+            entry_key_dts = np.sort(
+                np.array([t for t, k in pairs if k], dtype=np.int64)
+            )
 
         # Frame times are resolved once, by the index thread, and published through
         # this future. Deriving them needs every frame's PTS, which is only known
@@ -595,7 +597,9 @@ class VideoHandler(BaseAudioVideo):
                         chunk = process(extracted_pts)
                         with self._lock:
                             if self._pts_from_dts:
-                                self._pts_from_dts = self._prediction_matches(self._i, chunk)
+                                self._pts_from_dts = self._prediction_matches(
+                                    self._i, chunk
+                                )
                             self.all_pts[self._i : self._i + len(chunk)] = chunk
                             self._i += len(chunk)
                         extracted_pts.clear()
@@ -635,8 +639,6 @@ class VideoHandler(BaseAudioVideo):
                 self._index_ready.set()
                 if self._running:
                     self._resolve_time()
-
-            
 
     def _resolve_time(self):
         """Publish the frame times through ``_time_future``.
@@ -708,7 +710,9 @@ class VideoHandler(BaseAudioVideo):
                 with self._lock:
                     if self._i > 1 or self._time_future.done():
                         if self._i == 0:
-                            raise ValueError("No presentation time stamp found! The video may have 0 frames.")
+                            raise ValueError(
+                                "No presentation time stamp found! The video may have 0 frames."
+                            )
                         break
                 time.sleep(0.001)
             # use recent history to get the step estimate
@@ -745,9 +749,11 @@ class VideoHandler(BaseAudioVideo):
         # keep going until at least two frames have been decoded by the thread
         while True:
             with self._lock:
-                if self._i > 1  or self._time_future.done():
+                if self._i > 1 or self._time_future.done():
                     if self._i == 0:
-                        raise ValueError("No presentation time stamp found! The video may have 0 frames.")
+                        raise ValueError(
+                            "No presentation time stamp found! The video may have 0 frames."
+                        )
                     break
             time.sleep(0.001)
         # use recent history to get the step estimate
@@ -755,7 +761,6 @@ class VideoHandler(BaseAudioVideo):
             start, stop = max(self._i - 10, 0), self._i
             avg_step = np.mean(np.diff(self.all_pts[start:stop]))
         return round(self.all_pts[0] + avg_step * idx)
-
 
     def get(self, ts: float) -> av.VideoFrame | NDArray:
         """
@@ -824,7 +829,11 @@ class VideoHandler(BaseAudioVideo):
                 else self.current_frame
             )
 
-        if self._at_eof or self._stream_pts is None or self._need_seek_call(self._stream_pts, pts):
+        if (
+            self._at_eof
+            or self._stream_pts is None
+            or self._need_seek_call(self._stream_pts, pts)
+        ):
             self._seek(pts)
 
         frame = self._decode_and_check_frames(pts, 0)
@@ -934,7 +943,9 @@ class VideoHandler(BaseAudioVideo):
                 continue
             yield from frames
 
-    def _decode_and_check_frames(self, target_pts: int, idx: int) -> av.VideoFrame | None:
+    def _decode_and_check_frames(
+        self, target_pts: int, idx: int
+    ) -> av.VideoFrame | None:
         """Decode from stream, recovering once if the decoder is already at EOF."""
         try:
             return self._scan_for_frame(target_pts, idx)
@@ -1423,7 +1434,6 @@ class VideoHandler(BaseAudioVideo):
         time_is_int = isinstance(idx, int)
 
         if isinstance(idx, slice):
-
             # Fill in missing slice components
             start = idx.start or 0
             if self._n_frames is not None and start >= self._n_frames:
@@ -1435,7 +1445,9 @@ class VideoHandler(BaseAudioVideo):
             stop = idx.stop
             if stop is None or stop < 0 or start < 0 or self._n_frames is not None:
                 # get the final frame, wait if needed
-                n_frames = self._n_frames if self._n_frames is not None else self.shape[0]
+                n_frames = (
+                    self._n_frames if self._n_frames is not None else self.shape[0]
+                )
                 start = start if start >= 0 else start + n_frames
                 if stop is None:
                     stop = n_frames
@@ -1459,9 +1471,7 @@ class VideoHandler(BaseAudioVideo):
                 ):
                     self._seek(target_pts)
 
-                frames, last_frame = self._decode_multiple(
-                    start, stop, step=step
-                )
+                frames, last_frame = self._decode_multiple(start, stop, step=step)
                 # update current decoded frame
                 if len(frames):
                     self.current_frame = last_frame

@@ -17,16 +17,23 @@ from numpy.typing import NDArray
 
 __all__ = ["to_rgb"]
 
-PixelFormat = Literal["rgb24", "yuv420p", "yuvj420p", "yuv444p"]
+PixelFormat = Literal["rgb24", "gray", "yuv420p", "yuvj420p", "yuv444p"]
 
 RGB24: PixelFormat = "rgb24"
+GRAY: PixelFormat = "gray"
 YUV420P: PixelFormat = "yuv420p"
 YUVJ420P: PixelFormat = "yuvj420p"
 YUV444P: PixelFormat = "yuv444p"
 
 # per-format number of dimensions of a *single* frame, used to tell a single
 # frame from a stack of frames
-_SINGLE_NDIM: dict[PixelFormat, int] = {RGB24: 3, YUV420P: 2, YUVJ420P: 2, YUV444P: 3}
+_SINGLE_NDIM: dict[PixelFormat, int] = {
+    RGB24: 3,
+    GRAY: 2,
+    YUV420P: 2,
+    YUVJ420P: 2,
+    YUV444P: 3,
+}
 
 
 def _is_rgb(arr: NDArray) -> bool:
@@ -36,9 +43,11 @@ def _is_rgb(arr: NDArray) -> bool:
 def _infer_pixel_format(arr: NDArray) -> PixelFormat:
     """Guess the layout of ``arr``.
 
-    ``yuv444p`` is deliberately not inferred: a single ``yuv444p`` frame is
-    ``(3, H, W)``, which is indistinguishable from a stack of packed
-    ``yuv420p`` frames. Callers must name that one explicitly.
+    ``yuv444p`` and ``gray`` are deliberately not inferred: a single ``yuv444p``
+    frame is ``(3, H, W)``, which is indistinguishable from a stack of packed
+    ``yuv420p`` frames, and a single ``gray`` frame is ``(H, W)``, which is
+    indistinguishable from one packed ``yuv420p`` frame. Callers must name those
+    explicitly.
     """
     if _is_rgb(arr):
         return RGB24
@@ -107,13 +116,16 @@ def to_rgb(frames, from_format: PixelFormat | None = None) -> NDArray[np.uint8]:
         - a packed ``yuv420p`` array, ``(H * 3 // 2, W)`` or
           ``(n, H * 3 // 2, W)``;
         - a ``yuv444p`` array, ``(3, H, W)`` or ``(n, 3, H, W)``;
+        - a ``gray`` array, ``(H, W)`` or ``(n, H, W)``;
         - an array that is already RGB, ``(H, W, 3)`` or ``(n, H, W, 3)``,
           which is returned unchanged.
     from_format :
         Layout ``frames`` is being converted *from*, when it is an array.
-        Inferred when omitted, except for ``"yuv444p"``: a single ``yuv444p``
-        frame is ``(3, H, W)``, which cannot be told apart from a stack of
-        packed ``yuv420p`` frames, so that case must be named explicitly.
+        Inferred when omitted, except for ``"yuv444p"`` and ``"gray"``: a
+        single ``yuv444p`` frame is ``(3, H, W)``, which cannot be told apart
+        from a stack of packed ``yuv420p`` frames, and a single ``gray`` frame
+        is ``(H, W)``, which cannot be told apart from one packed ``yuv420p``
+        frame, so those cases must be named explicitly.
         Ignored when ``frames`` is an `av.VideoFrame` or a ``(Y, U, V)``
         triple, which describe their own layout.
 

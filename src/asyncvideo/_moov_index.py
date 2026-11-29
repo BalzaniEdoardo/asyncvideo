@@ -87,8 +87,12 @@ class UnsupportedEditListError(NotImplementedError):
 UINT32 = ">I"
 UINT64 = ">Q"
 BOX_SIZE_AND_TYPE = ">I4s"  # unsigned int(32) size; unsigned int(32) type
-EDIT_V0_DURATION_AND_TIME = ">Ii"  # unsigned int(32) segment_duration; int(32) media_time
-EDIT_V1_DURATION_AND_TIME = ">Qq"  # unsigned int(64) segment_duration; int(64) media_time
+EDIT_V0_DURATION_AND_TIME = (
+    ">Ii"  # unsigned int(32) segment_duration; int(32) media_time
+)
+EDIT_V1_DURATION_AND_TIME = (
+    ">Qq"  # unsigned int(64) segment_duration; int(64) media_time
+)
 EDIT_MEDIA_RATE = ">hh"  # int(16) media_rate_integer; int(16) media_rate_fraction
 
 
@@ -188,7 +192,9 @@ def _http_range(url: str, start: int, stop: int, timeout: float) -> tuple[bytes,
     with the whole file; the response is then closed unread and
     `UnsupportedTiming` raised, so the file is never downloaded here.
     """
-    request = urllib.request.Request(url, headers={"Range": f"bytes={start}-{stop - 1}"})
+    request = urllib.request.Request(
+        url, headers={"Range": f"bytes={start}-{stop - 1}"}
+    )
     with urllib.request.urlopen(request, timeout=timeout) as response:
         if response.status != 206:
             raise UnsupportedTiming("the server does not support HTTP Range requests")
@@ -290,11 +296,11 @@ def parse_track_id(data: bytes, track_header_box: Box) -> int:
 def parse_run_length_table(data: bytes, table_box: Box, signed: bool) -> NDArray:
     """Expand an 'stts' (8.6.1.2.2) or 'ctts' (8.6.1.3.2) table to one value per sample.
 
-        unsigned int(32) entry_count;
-        for each entry:
-            unsigned int(32) sample_count;   consecutive samples sharing the value
-            unsigned int(32) sample_delta;   stts: duration of each of them
-          or  (un)signed int(32) sample_offset;  ctts: CT - DT of each of them
+    unsigned int(32) entry_count;
+    for each entry:
+        unsigned int(32) sample_count;   consecutive samples sharing the value
+        unsigned int(32) sample_delta;   stts: duration of each of them
+      or  (un)signed int(32) sample_offset;  ctts: CT - DT of each of them
     """
     _, pos = full_box_version(data, table_box)
     (entry_count,) = struct.unpack_from(UINT32, data, pos)
@@ -321,12 +327,12 @@ class Edit:
 def parse_edit_list(data: bytes, edit_list_box: Box) -> list[Edit]:
     """Entries of an Edit List Box ('elst', 8.6.6.2).
 
-        unsigned int(32) entry_count;
-        for each entry:
-            version 1: unsigned int(64) segment_duration;  int(64) media_time;
-            version 0: unsigned int(32) segment_duration;  int(32) media_time;
-            int(16) media_rate_integer;
-            int(16) media_rate_fraction = 0;
+    unsigned int(32) entry_count;
+    for each entry:
+        version 1: unsigned int(64) segment_duration;  int(64) media_time;
+        version 0: unsigned int(32) segment_duration;  int(32) media_time;
+        int(16) media_rate_integer;
+        int(16) media_rate_fraction = 0;
     """
     version, pos = full_box_version(data, edit_list_box)
     (entry_count,) = struct.unpack_from(UINT32, data, pos)
@@ -370,9 +376,9 @@ def parse_uint32_list(data: bytes, box: Box) -> NDArray:
 def parse_chunk_offsets_64(data: bytes, box: Box) -> NDArray:
     """Chunk offsets of a Chunk Large Offset Box ('co64', 8.7.5.2).
 
-        unsigned int(32) entry_count;
-        for each entry:
-            unsigned int(64) chunk_offset;
+    unsigned int(32) entry_count;
+    for each entry:
+        unsigned int(64) chunk_offset;
     """
     _, pos = full_box_version(data, box)
     (entry_count,) = struct.unpack_from(UINT32, data, pos)
@@ -384,19 +390,19 @@ def parse_chunk_offsets_64(data: bytes, box: Box) -> NDArray:
 def parse_sample_sizes(data: bytes, box: Box) -> NDArray:
     """Size in bytes of every sample, from a Sample Size Box ('stsz', 8.7.3.2).
 
-        unsigned int(32) sample_size;    if not 0, the size of every sample
-        unsigned int(32) sample_count;
-        if (sample_size == 0)
-            for each sample:
-                unsigned int(32) entry_size;
+    unsigned int(32) sample_size;    if not 0, the size of every sample
+    unsigned int(32) sample_count;
+    if (sample_size == 0)
+        for each sample:
+            unsigned int(32) entry_size;
     """
     _, pos = full_box_version(data, box)
     sample_size, sample_count = struct.unpack_from(">II", data, pos)
     if sample_size != 0:
         return np.full(sample_count, sample_size, dtype=np.int64)
-    return np.frombuffer(
-        data, dtype=">u4", count=sample_count, offset=pos + 8
-    ).astype(np.int64)
+    return np.frombuffer(data, dtype=">u4", count=sample_count, offset=pos + 8).astype(
+        np.int64
+    )
 
 
 def parse_samples_per_chunk(data: bytes, box: Box, chunk_count: int) -> NDArray:

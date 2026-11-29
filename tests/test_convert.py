@@ -191,7 +191,7 @@ def test_wrong_length_sequence_raises(frame_and_truth):
 def test_unsupported_from_format_raises(frame_and_truth):
     _frame, truth = frame_and_truth
     with pytest.raises(ValueError, match="unsupported from_format"):
-        to_rgb(truth, from_format="gray")
+        to_rgb(truth, from_format="nv12")
 
 
 def test_uninferable_shape_raises():

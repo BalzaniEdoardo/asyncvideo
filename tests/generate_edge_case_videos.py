@@ -98,9 +98,10 @@ def remux(
         Added to every packet's PTS and DTS, in the stream's time base. The
         mp4 muxer turns a stream that does not start at 0 into an edit list.
     """
-    with av.open(str(src)) as source, av.open(
-        str(dst), "w", options=container_options or {}
-    ) as target:
+    with (
+        av.open(str(src)) as source,
+        av.open(str(dst), "w", options=container_options or {}) as target,
+    ):
         in_stream = source.streams.video[0]
         out_stream = target.add_stream_from_template(in_stream)
         for index, packet in enumerate(source.demux(in_stream)):

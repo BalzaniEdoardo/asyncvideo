@@ -216,9 +216,7 @@ class _RaisingShm:
         raise AssertionError("must not be reached")
 
 
-def test_release_reports_a_failing_segment_and_still_frees_the_others(
-    reader, caplog
-):
+def test_release_reports_a_failing_segment_and_still_frees_the_others(reader, caplog):
     """One unreleasable segment must not strand the rest."""
     names = _segment_names(reader)
     reader._shared_mems = (_RaisingShm(), *reader._shared_mems)
