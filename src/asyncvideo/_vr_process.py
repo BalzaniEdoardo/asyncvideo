@@ -139,12 +139,7 @@ def _reader_process(
                         continue
 
                     frame_format = frame.format.name
-                    if frame_format == "rgb24":
-                        np.copyto(
-                            buffer, pyav_trim_plane(frame.planes[0]), casting="no"
-                        )
-
-                    elif frame_format == "gray":
+                    if frame_format == "rgb24" or frame_format == "gray":
                         np.copyto(
                             buffer, pyav_trim_plane(frame.planes[0]), casting="no"
                         )
