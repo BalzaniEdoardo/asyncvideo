@@ -35,7 +35,9 @@ def edge_case_paths():
     }
     missing = [path.name for path in paths.values() if not path.exists()]
     if missing:
-        pytest.skip(f"{missing} missing — run 'nox -s video_gen' to generate test videos")
+        pytest.skip(
+            f"{missing} missing — run 'nox -s video_gen' to generate test videos"
+        )
     return paths
 
 
@@ -83,7 +85,8 @@ def test_moov_indexed_frames_are_the_right_ones(edge_case_paths, name):
         start = n // 3
         got = video[start : start + 10]
         np.testing.assert_array_equal(
-            np.stack([f.to_ndarray() for f in got]), np.stack(frames[start : start + 10])
+            np.stack([f.to_ndarray() for f in got]),
+            np.stack(frames[start : start + 10]),
         )
 
 
@@ -113,7 +116,9 @@ def test_unsupported_edit_list_fails_fast(edge_case_paths, name):
 def test_ignore_editlist_option_reads_unsupported_edit_list(edge_case_paths, name):
     """The workaround the error suggests: every stored frame, by demuxing."""
     path = edge_case_paths[name]
-    with VideoHandler(path, av_open_kwargs={"options": {"ignore_editlist": "1"}}) as video:
+    with VideoHandler(
+        path, av_open_kwargs={"options": {"ignore_editlist": "1"}}
+    ) as video:
         assert video._index_thread is not None
         assert video[0] is not None
 
@@ -139,7 +144,9 @@ def _track_id(path):
         return container.streams.video[0].id
 
 
-@pytest.mark.parametrize("prefix", ["file:", "async:file:", "cache:file:", "async:cache:file:"])
+@pytest.mark.parametrize(
+    "prefix", ["file:", "async:file:", "cache:file:", "async:cache:file:"]
+)
 def test_protocol_prefixes_are_removed(edge_case_paths, prefix):
     path = edge_case_paths["bframes"]
     expected = read_moov_index(str(path), _track_id(path)).pts
@@ -147,7 +154,9 @@ def test_protocol_prefixes_are_removed(edge_case_paths, prefix):
     np.testing.assert_array_equal(got, expected)
 
 
-@pytest.mark.parametrize("source", ["crypto:/no/such.mp4", "rtsp://host/v.mp4", "/no/such.mp4"])
+@pytest.mark.parametrize(
+    "source", ["crypto:/no/such.mp4", "rtsp://host/v.mp4", "/no/such.mp4"]
+)
 def test_other_sources_are_unsupported(source):
     with pytest.raises(UnsupportedTiming):
         read_moov_index(source, 1)

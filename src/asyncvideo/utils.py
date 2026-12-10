@@ -18,6 +18,7 @@ SharedMemYUV: TypeAlias = tuple[SharedMemory, SharedMemory, SharedMemory]
 
 class Colorspace(StrEnum):
     rgb24 = "rgb24"
+    gray = "gray"
     yuv420p = "yuv420p"
     yuvj420p = "yuvj420p"
     yuv444p = "yuv444p"
@@ -77,9 +78,12 @@ def create_shared_memory(
     elif colorspace == "rgb24":
         return (SharedMemory(create=True, size=rows * cols * 3 * n_frames),)
 
+    elif colorspace == "gray":
+        return (SharedMemory(create=True, size=rows * cols * n_frames),)
+
     else:
         raise ValueError(
-            f"only rgb24, yuv420p, yuvj420p and yuv444p colorspaces are currently supported, "
+            f"only rgb24, gray, yuv420p, yuvj420p and yuv444p colorspaces are currently supported, "
             f"provided video with colorspace: {colorspace}"
         )
 
@@ -120,6 +124,13 @@ def create_buffers(
         )
 
         return buffer_rgb
+
+    elif colorspace == Colorspace.gray:
+        buffer_gray = np.ndarray(
+            shape=(n_frames, *shape_frame), dtype=np.uint8, buffer=shared_mems[0].buf
+        )
+
+        return buffer_gray
 
     else:
         raise ValueError(

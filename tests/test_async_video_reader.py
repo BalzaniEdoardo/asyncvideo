@@ -484,11 +484,11 @@ def test_planar_yuv_planes_are_correctly_subsampled(reader, reference):
     assert u.shape == v.shape
 
 
-def _write_clip(path, pix_fmt, n_frames=20, height=48, width=64):
-    """Encode a short libx264 clip in ``pix_fmt``, every frame a distinct gradient."""
+def _write_clip(path, pix_fmt, n_frames=20, height=48, width=64, codec="libx264"):
+    """Encode a short clip in ``pix_fmt``, every frame a distinct gradient."""
     rows, cols = np.mgrid[:height, :width].astype(np.uint16)
     with av.open(str(path), "w") as container:
-        stream = container.add_stream("libx264", rate=30)
+        stream = container.add_stream(codec, rate=30)
         stream.width, stream.height, stream.pix_fmt = width, height, pix_fmt
         for i in range(n_frames):
             rgb = np.stack(
@@ -557,6 +557,31 @@ def test_packed_yuv_formats_match_pyav(tmp_path, pix_fmt):
     try:
         assert r.colorspace == pix_fmt
         frame = r[(10,)].result(timeout=RESULT_TIMEOUT)
+        np.testing.assert_array_equal(frame[0], expected)
+        np.testing.assert_array_equal(r.to_rgb(frame)[0], expected_rgb)
+    finally:
+        r.shutdown()
+
+
+def test_gray_matches_pyav(tmp_path):
+    """A gray video comes back as a single (1, H, W) array, and converts to RGB."""
+    # an H.264 gray clip decodes as yuv420p, so this one is rawvideo
+    path = tmp_path / "gray.avi"
+    _write_clip(path, "gray", codec="rawvideo")
+
+    with av.open(str(path)) as container:
+        stream = container.streams.video[0]
+        assert stream.codec_context.pix_fmt == "gray"
+        frames = list(container.decode(stream))
+        expected = frames[10].to_ndarray()
+        expected_rgb = frames[10].to_ndarray(format="rgb24")
+
+    r = AsyncVideoReader(path)
+    try:
+        assert r.colorspace == "gray"
+        assert r.shape == (20, 48, 64)
+        frame = r[(10,)].result(timeout=RESULT_TIMEOUT)
+        assert frame.shape == (1, 48, 64)
         np.testing.assert_array_equal(frame[0], expected)
         np.testing.assert_array_equal(r.to_rgb(frame)[0], expected_rgb)
     finally:
